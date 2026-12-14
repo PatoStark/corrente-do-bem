@@ -129,7 +129,7 @@
   // Página de uma notícia
   var art = document.getElementById("noticia");
   if (art) {
-    var id = new URLSearchParams(location.search).get("id");
+    var id = window.NOTICIA_ID || new URLSearchParams(location.search).get("id");
     var naoAchou = function (texto) {
       art.innerHTML = "";
       art.appendChild(el("h1", { "class": "sans ntit" }, "Notícia não encontrada"));
@@ -167,11 +167,14 @@
         art.appendChild(g);
       }
       // Compartilhar
-      var url = location.origin + location.pathname + "?id=" + n.id;
+      // Link bonito (/noticias/<slug>/) quando a página própria já foi gerada; senão o link com ?id=
+      var url = location.origin + "/noticia.html?id=" + n.id;
+      var bonito = n.slug ? location.origin + "/noticias/" + n.slug + "/" : null;
       var sh = el("div", { "class": "nshare" });
       sh.appendChild(el("span", { "class": "sans", style: "font-weight:700" }, "Compartilhe:"));
-      sh.appendChild(el("a", { "class": "bt", style: "background:#1E2A78;color:#fff", target: "_blank", rel: "noopener",
-        href: "https://wa.me/?text=" + encodeURIComponent(n.titulo + " " + url) }, "WhatsApp"));
+      var wa = el("a", { "class": "bt", style: "background:#1E2A78;color:#fff", target: "_blank", rel: "noopener",
+        href: "https://wa.me/?text=" + encodeURIComponent(n.titulo + " " + url) }, "WhatsApp");
+      sh.appendChild(wa);
       var cp = el("button", { type: "button", "class": "bt", style: "background:#fff;color:#1E2A78;border:2px solid #C9D6F2;cursor:pointer" }, "Copiar link");
       cp.addEventListener("click", function () {
         var ok = function () { cp.textContent = "Link copiado"; setTimeout(function () { cp.textContent = "Copiar link"; }, 2200); };
@@ -180,6 +183,15 @@
       });
       sh.appendChild(cp);
       art.appendChild(sh);
+      var usaBonito = function () {
+        url = bonito;
+        wa.href = "https://wa.me/?text=" + encodeURIComponent(n.titulo + " " + url);
+        if (location.href.indexOf(bonito) !== 0) history.replaceState(null, "", "/noticias/" + n.slug + "/");
+      };
+      if (bonito) {
+        if (window.NOTICIA_ID) usaBonito();
+        else fetch(bonito, { method: "HEAD", cache: "no-store" }).then(function (r) { if (r.ok) usaBonito(); }, function () {});
+      }
 
       // Mais notícias
       var mais = document.getElementById("mais-noticias");
