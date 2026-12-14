@@ -76,6 +76,20 @@ dialog::backdrop{background:rgba(18,26,82,.5)}
 dialog h2{font-size:20px;margin-bottom:8px}
 dialog .row{display:flex;gap:10px;margin-top:20px}
 dialog .row .btn{flex:1}
+.who{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;font-size:14px;color:var(--mut)}
+.who strong{color:var(--ink)}
+.btn.sm{min-height:40px;padding:0 14px;font-size:14px}
+.pessoa{display:flex;flex-direction:column;gap:8px;padding:16px}
+.pessoa .p-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.pessoa h3{font-size:17px}
+.pessoa .meta{font-size:14px;color:var(--mut);overflow-wrap:anywhere}
+.pessoa .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.pill.admin{background:var(--navy);color:#fff}
+.papeis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.papeis .chip{text-align:left;padding:10px 12px;font-size:15px}
+.papeis .chip small{display:block;font-weight:500;font-size:12px;line-height:1.35;margin-top:2px;opacity:.85}
+.senha-row{display:flex;gap:8px}.senha-row input{flex:1}
+.aviso{font-size:14px;color:var(--mut);text-align:center;margin:0 0 40px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:999px;padding:12px 20px;font-weight:700;z-index:20;box-shadow:0 10px 30px rgba(0,0,0,.2)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -116,10 +130,12 @@ dialog .row .btn{flex:1}
 
 <main class="wrap">
 <div id="v-lista">
+<div class="who"><span id="quem"></span><button type="button" class="btn ghost sm" id="b-minha-senha">Minha senha</button></div>
 <div class="tabs" role="tablist">
 <button type="button" role="tab" id="tab-acoes" aria-selected="true">Ações</button>
 <button type="button" role="tab" id="tab-noticias" aria-selected="false">Notícias</button>
-<button type="button" role="tab" id="tab-nums" aria-selected="false">Números</button>
+<button type="button" role="tab" id="tab-nums" aria-selected="false" class="so-admin">Números</button>
+<button type="button" role="tab" id="tab-equipe" aria-selected="false" class="so-admin">Equipe</button>
 </div>
 <div id="p-acoes">
 <div class="top"><h1 id="t-lista">Ações</h1><button type="button" class="btn" id="b-nova">+ Nova ação</button></div>
@@ -130,6 +146,25 @@ dialog .row .btn{flex:1}
 <p class="hint" style="margin-top:-6px">São os números grandes da página inicial. Escreva do jeito que deve aparecer, por exemplo "+40 mil".</p>
 <div id="nums-msg"></div>
 <form id="f-nums" class="card" novalidate></form>
+</div>
+
+<div id="p-equipe" class="hide">
+<div class="top"><h1>Equipe</h1><button type="button" class="btn" id="b-add-pessoa">+ Adicionar pessoa</button></div>
+<p class="hint" style="margin-top:-6px"><strong>Admin</strong> faz tudo, inclusive excluir, mudar os números e cuidar da equipe. <strong>Editor</strong> cadastra e publica ações e notícias, mas não exclui.</p>
+<div id="equipe-msg"></div>
+<form id="f-pessoa" class="card hide" novalidate style="margin-bottom:16px">
+<div class="field"><label for="pe-nome">Nome</label><input id="pe-nome" type="text" maxlength="80" autocomplete="off"></div>
+<div class="field"><label for="pe-email">E-mail</label><input id="pe-email" type="email" autocomplete="off"></div>
+<div class="field"><label for="pe-senha">Senha provisória <span class="hint">(mínimo 8 caracteres; passe para a pessoa)</span></label>
+<div class="senha-row"><input id="pe-senha" type="text" minlength="8" autocomplete="new-password" spellcheck="false"><button type="button" class="btn sec" id="pe-gerar">Gerar</button></div></div>
+<div class="field"><label id="lb-papel">Papel</label>
+<div class="papeis" role="group" aria-labelledby="lb-papel" id="pe-papeis">
+<button type="button" class="chip" data-papel="editor" aria-pressed="true">Editor<small>Cadastra e publica, não exclui</small></button>
+<button type="button" class="chip" data-papel="admin" aria-pressed="false">Admin<small>Acesso total ao painel</small></button>
+</div></div>
+<div style="display:flex;gap:10px"><button type="button" class="btn sec" id="pe-cancelar" style="flex:1">Cancelar</button><button type="submit" class="btn" id="pe-salvar" style="flex:2">Criar conta</button></div>
+</form>
+<div id="equipe-lista" class="list"></div>
 </div>
 </div>
 
@@ -156,6 +191,7 @@ dialog .row .btn{flex:1}
 <div class="field"><label class="switch" for="a-pub"><span>Mostrar no site<br><span class="hint">Desmarque para salvar como rascunho</span></span><input id="a-pub" type="checkbox" checked></label></div>
 <div class="savebar"><button type="submit" class="btn big" id="b-salvar">Salvar ação</button></div>
 <p style="text-align:center;margin:0 0 40px"><button type="button" class="btn danger hide" id="b-excluir">Excluir ação</button></p>
+<p class="aviso hide" id="aviso-excluir">Para excluir, peça a um administrador.</p>
 </form>
 </div>
 </main>
@@ -165,6 +201,16 @@ dialog .row .btn{flex:1}
 <h2 id="d-tit">Excluir esta ação?</h2>
 <p id="d-txt" style="margin:0;color:var(--mut)">A ação e todas as fotos dela serão apagadas do site. Isso não pode ser desfeito.</p>
 <div class="row"><button type="button" class="btn sec" id="d-nao">Cancelar</button><button type="button" class="btn" style="background:var(--red)" id="d-sim">Excluir</button></div>
+</dialog>
+
+<dialog id="d-senha" aria-labelledby="ds-tit">
+<form id="f-senha" method="dialog" novalidate>
+<h2 id="ds-tit">Trocar senha</h2>
+<div id="ds-msg"></div>
+<div class="field" style="margin:14px 0 0"><label for="ds-senha">Nova senha <span class="hint">(mínimo 8 caracteres)</span></label>
+<div class="senha-row"><input id="ds-senha" type="password" minlength="8" autocomplete="new-password" spellcheck="false"><button type="button" class="btn sec hide" id="ds-gerar">Gerar</button></div></div>
+<div class="row"><button type="button" class="btn sec" id="ds-cancelar">Cancelar</button><button type="submit" class="btn" id="ds-salvar">Salvar</button></div>
+</form>
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
@@ -177,12 +223,14 @@ const BUCKET="fotos", MAXPX=1600;
 const MODOS={
   acao:{tabela:"acoes",pasta:"acoes/",nome:"ação",lista:"Ações",nova:"+ Nova ação",tNova:"Nova ação",tEditar:"Editar ação",salvar:"Salvar ação",vazio:["Nenhuma ação cadastrada ainda","Toque em \"+ Nova ação\" para cadastrar a primeira."],titulo:"Ex.: Entrega da casa da dona Maria",max:120},
   noticia:{tabela:"noticias",pasta:"noticias/",nome:"notícia",lista:"Notícias",nova:"+ Nova notícia",tNova:"Nova notícia",tEditar:"Editar notícia",salvar:"Salvar notícia",vazio:["Nenhuma notícia publicada ainda","Toque em \"+ Nova notícia\" para escrever a primeira."],titulo:"Ex.: Corrente do Bem entrega a 22ª casa em Cuiabá",max:160}};
-let modo="acao";
+let modo="acao", ADMIN=false, EU=null, aoConfirmar=null, senhaAlvo=null;
 const $=id=>document.getElementById(id);
 const cfg=window.CDB_CONFIG||{};
 const sb=window.supabase.createClient(cfg.url,cfg.anonKey);
 let itens=[], atual=null, removidas=[], enviando=0, recuperando=false;
 
+function confirmar(tit,txt,botao,fn){$("d-tit").textContent=tit;$("d-txt").textContent=txt;$("d-sim").textContent=botao;aoConfirmar=fn;$("d-confirma").showModal();}
+function gerarSenha(){const c="abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";let s="";while(!/\d/.test(s)||!/[a-z]/.test(s)||!/[A-Z]/.test(s)){const a=new Uint32Array(10);crypto.getRandomValues(a);s=[...a].map(x=>c[x%c.length]).join("");}return s;}
 function show(id){["carregando","login","app"].forEach(x=>$(x).classList.toggle("hide",x!==id));}
 function msg(box,texto,tipo){const b=$(box);b.innerHTML="";if(!texto)return;const d=document.createElement("div");d.className="msg "+(tipo||"err");d.textContent=texto;b.appendChild(d);}
 function toast(t){const d=document.createElement("div");d.className="toast";d.setAttribute("role","status");d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600);}
@@ -216,7 +264,7 @@ $("f-nova").addEventListener("submit",async e=>{e.preventDefault();
   const {error}=await sb.auth.updateUser({password:s});
   if(error)return msg("nova-msg",erroPt(error));
   recuperando=false;history.replaceState(null,"",location.pathname);toast("Senha salva");abrirApp();});
-$("b-sair").addEventListener("click",()=>sb.auth.signOut());
+$("b-sair").addEventListener("click",()=>{aberto=false;ADMIN=false;EU=null;sb.auth.signOut();});
 
 sb.auth.onAuthStateChange((ev,session)=>{
   if(ev==="PASSWORD_RECOVERY"){recuperando=true;show("login");$("v-entrar").classList.add("hide");$("v-nova").classList.remove("hide");return;}
@@ -226,7 +274,15 @@ sb.auth.onAuthStateChange((ev,session)=>{
 
 /* ---------- lista ---------- */
 let aberto=false;
-async function abrirApp(){if(aberto)return;aberto=true;show("app");verLista();aba("acoes");}
+async function abrirApp(){if(aberto)return;aberto=true;
+  const {data:s}=await sb.auth.getSession();const uid=s&&s.session&&s.session.user.id;
+  const {data:m}=uid?await sb.from("equipe").select("nome,papel,email").eq("user_id",uid).maybeSingle():{data:null};
+  if(!m){aberto=false;await sb.auth.signOut();msg("login-msg","Esta conta não tem acesso ao painel. Fale com um administrador.");return;}
+  EU={id:uid,...m};ADMIN=m.papel==="admin";
+  const q=$("quem");q.innerHTML="";const st=document.createElement("strong");st.textContent=(m.nome&&m.nome!==m.email?m.nome:m.email);
+  const pl=document.createElement("span");pl.className="pill"+(ADMIN?" admin":"");pl.textContent=ADMIN?"Admin":"Editor";pl.style.marginLeft="8px";q.append(st,pl);
+  document.querySelectorAll(".so-admin").forEach(x=>x.classList.toggle("hide",!ADMIN));
+  show("app");verLista();aba("acoes");}
 async function carregar(){
   const M=MODOS[modo];$("lista").innerHTML='<p class="empty">Carregando…</p>';
   const {data,error}=await sb.from(M.tabela).select("*").order("data",{ascending:false,nullsFirst:false}).order("criado_em",{ascending:false});
@@ -246,10 +302,12 @@ function desenhaLista(){
     const m=document.createElement("div");m.className="meta";m.textContent=dataBR(a.data)+" · "+(a.fotos||[]).length+" foto(s)";
     tx.append(p1,h,m);b.append(im,tx);b.addEventListener("click",()=>editar(a));L.appendChild(b);});}
 function verLista(){$("v-lista").classList.remove("hide");$("v-form").classList.add("hide");window.scrollTo(0,0);}
-["acoes","noticias","nums"].forEach(x=>$("tab-"+x).addEventListener("click",()=>aba(x)));
-function aba(x){["acoes","noticias","nums"].forEach(y=>$("tab-"+y).setAttribute("aria-selected",x===y));
-  $("p-acoes").classList.toggle("hide",x==="nums");$("p-nums").classList.toggle("hide",x!=="nums");
+["acoes","noticias","nums","equipe"].forEach(x=>$("tab-"+x).addEventListener("click",()=>aba(x)));
+function aba(x){if(!ADMIN&&(x==="nums"||x==="equipe"))x="acoes";
+  ["acoes","noticias","nums","equipe"].forEach(y=>$("tab-"+y).setAttribute("aria-selected",x===y));
+  $("p-acoes").classList.toggle("hide",x==="nums"||x==="equipe");$("p-nums").classList.toggle("hide",x!=="nums");$("p-equipe").classList.toggle("hide",x!=="equipe");
   if(x==="nums")return carregaNums();
+  if(x==="equipe")return carregaEquipe();
   modo=x==="noticias"?"noticia":"acao";const M=MODOS[modo];$("t-lista").textContent=M.lista;$("b-nova").textContent=M.nova;carregar();}
 
 /* ---------- números ---------- */
@@ -283,9 +341,8 @@ function editar(a){
   $("a-desc").maxLength=N?20000:1500;$("a-desc").style.minHeight=N?"320px":"";
   $("a-desc").placeholder=N?"Escreva a notícia completa. Links começando com https:// viram clicáveis no site.":"Conte o que foi feito, quem ajudou e quem foi atendido.";
   $("a-titulo").maxLength=M.max;$("a-titulo").placeholder=M.titulo;$("b-salvar").textContent=M.salvar;$("b-excluir").textContent="Excluir "+M.nome;
-  $("d-tit").textContent="Excluir esta "+M.nome+"?";$("d-txt").textContent="A "+M.nome+" e todas as fotos dela serão apagadas do site. Isso não pode ser desfeito.";
   $("a-titulo").value=atual.titulo||"";$("a-data").value=atual.data||"";$("a-local").value=atual.local||"";$("a-resumo").value=atual.resumo||"";$("a-desc").value=(N?atual.corpo:atual.descricao)||"";$("a-pub").checked=atual.publicado!==false;
-  $("b-excluir").classList.toggle("hide",!a);marcaTipo();desenhaFotos();
+  $("b-excluir").classList.toggle("hide",!a||!ADMIN);$("aviso-excluir").classList.toggle("hide",!a||ADMIN);marcaTipo();desenhaFotos();
   $("v-lista").classList.add("hide");$("v-form").classList.remove("hide");window.scrollTo(0,0);}
 function desenhaFotos(){
   const G=$("fotos");G.innerHTML="";
@@ -338,15 +395,80 @@ $("f-acao").addEventListener("submit",async e=>{e.preventDefault();
   toast(row.publicado?(N?"Notícia publicada no site":"Ação salva e publicada no site"):"Rascunho salvo");atual=null;await carregar();verLista();});
 
 async function limparOrfas(){const paths=atual.fotos.map(caminho).filter(Boolean);if(paths.length)await sb.storage.from(BUCKET).remove(paths);}
-$("b-excluir").addEventListener("click",()=>$("d-confirma").showModal());
+$("b-excluir").addEventListener("click",()=>{const M=MODOS[modo];confirmar("Excluir esta "+M.nome+"?","A "+M.nome+" e todas as fotos dela serão apagadas do site. Isso não pode ser desfeito.","Excluir",excluirAtual);});
 $("d-nao").addEventListener("click",()=>$("d-confirma").close());
-$("d-sim").addEventListener("click",async()=>{
-  $("d-confirma").close();
+$("d-sim").addEventListener("click",()=>{$("d-confirma").close();const f=aoConfirmar;aoConfirmar=null;if(f)f();});
+async function excluirAtual(){
   const {error}=await sb.from(MODOS[modo].tabela).delete().eq("id",atual.id);
   if(error)return msg("form-msg",erroPt(error));
   const paths=[...atual.fotos,...removidas].map(caminho).filter(Boolean);if(paths.length)await sb.storage.from(BUCKET).remove(paths);
-  toast(modo==="noticia"?"Notícia excluída":"Ação excluída");atual=null;await carregar();verLista();});
+  toast(modo==="noticia"?"Notícia excluída":"Ação excluída");atual=null;await carregar();verLista();}
 
+
+/* ---------- equipe (só admin) ---------- */
+async function fnEquipe(body){
+  const {data,error}=await sb.functions.invoke("equipe",{body});
+  if(error){let m="Não foi possível concluir. Verifique a internet e tente de novo.";try{const j=await error.context.json();if(j&&j.erro)m=j.erro;}catch(_){}throw new Error(m);}
+  return data;}
+function quando(d){if(!d)return"Ainda não entrou no painel";const x=new Date(d);return"Último acesso: "+x.toLocaleDateString("pt-BR")+" às "+x.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});}
+async function carregaEquipe(){
+  const L=$("equipe-lista");L.innerHTML='<p class="empty">Carregando…</p>';msg("equipe-msg","");
+  let d;try{d=await fnEquipe({acao:"listar"});}catch(e){L.innerHTML="";return msg("equipe-msg",e.message);}
+  L.innerHTML="";
+  d.pessoas.forEach(p=>{
+    const c=document.createElement("div");c.className="card pessoa";
+    const top=document.createElement("div");top.className="p-top";
+    const tx=document.createElement("div");const h=document.createElement("h3");h.textContent=(p.nome||p.email)+(p.user_id===d.eu?" (você)":"");
+    const em=document.createElement("div");em.className="meta";em.textContent=p.email||"";tx.append(h,em);
+    const pl=document.createElement("span");pl.className="pill"+(p.papel==="admin"?" admin":"");pl.textContent=p.papel==="admin"?"Admin":"Editor";
+    top.append(tx,pl);
+    const qd=document.createElement("div");qd.className="meta";qd.textContent=quando(p.ultimo_acesso);
+    c.append(top,qd);
+    if(p.user_id!==d.eu){
+      const ac=document.createElement("div");ac.className="acts";
+      const nome=p.nome||p.email,novo=p.papel==="admin"?"editor":"admin";
+      const b1=document.createElement("button");b1.type="button";b1.className="btn sec sm";b1.textContent=novo==="admin"?"Tornar admin":"Tornar editor";
+      b1.onclick=()=>confirmar(novo==="admin"?"Tornar "+nome+" admin?":"Tornar "+nome+" editor?",novo==="admin"?"A pessoa poderá excluir ações e notícias, mudar os números e cuidar da equipe.":"A pessoa continuará cadastrando e publicando, mas não poderá mais excluir nem cuidar da equipe.","Confirmar",async()=>{try{await fnEquipe({acao:"papel",user_id:p.user_id,papel:novo});toast("Papel alterado");carregaEquipe();}catch(e){msg("equipe-msg",e.message);}});
+      const b2=document.createElement("button");b2.type="button";b2.className="btn sec sm";b2.textContent="Nova senha";b2.onclick=()=>abrirSenha(p);
+      const b3=document.createElement("button");b3.type="button";b3.className="btn danger sm";b3.textContent="Remover";
+      b3.onclick=()=>confirmar("Remover "+nome+"?","A pessoa perde o acesso ao painel na hora. O que ela já publicou continua no site.","Remover",async()=>{try{await fnEquipe({acao:"remover",user_id:p.user_id});toast("Pessoa removida");carregaEquipe();}catch(e){msg("equipe-msg",e.message);}});
+      ac.append(b1,b2,b3);c.appendChild(ac);}
+    L.appendChild(c);});}
+let novoPapel="editor";
+function marcaPapel(){document.querySelectorAll("#pe-papeis .chip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.papel===novoPapel));}
+$("pe-papeis").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;novoPapel=b.dataset.papel;marcaPapel();});
+$("b-add-pessoa").addEventListener("click",()=>{$("f-pessoa").reset();novoPapel="editor";marcaPapel();msg("equipe-msg","");$("f-pessoa").classList.remove("hide");$("pe-nome").focus();});
+$("pe-cancelar").addEventListener("click",()=>$("f-pessoa").classList.add("hide"));
+$("pe-gerar").addEventListener("click",()=>{$("pe-senha").value=gerarSenha();});
+$("f-pessoa").addEventListener("submit",async e=>{e.preventDefault();
+  const nome=$("pe-nome").value.trim(),email=$("pe-email").value.trim(),senha=$("pe-senha").value;
+  if(!nome)return msg("equipe-msg","Escreva o nome da pessoa.");
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return msg("equipe-msg","Confira o e-mail.");
+  if(senha.length<8)return msg("equipe-msg","A senha provisória precisa ter pelo menos 8 caracteres. Toque em \"Gerar\" para criar uma.");
+  const b=$("pe-salvar");b.disabled=true;b.textContent="Criando…";
+  try{await fnEquipe({acao:"criar",nome,email,senha,papel:novoPapel});
+    $("f-pessoa").classList.add("hide");await carregaEquipe();
+    msg("equipe-msg","Conta criada. Envie para "+nome+": o endereço do painel ("+location.origin+location.pathname+"), o e-mail "+email+" e a senha provisória "+senha+". Depois de entrar, a pessoa pode trocar a senha em \"Minha senha\".","ok");}
+  catch(err){msg("equipe-msg",err.message);}
+  b.disabled=false;b.textContent="Criar conta";});
+
+/* ---------- trocar senha (a própria ou, para admin, a de outra pessoa) ---------- */
+function abrirSenha(p){senhaAlvo=p;msg("ds-msg","");$("f-senha").reset();
+  $("ds-tit").textContent=p?"Nova senha para "+(p.nome||p.email):"Trocar minha senha";
+  $("ds-senha").type=p?"text":"password";$("ds-gerar").classList.toggle("hide",!p);
+  $("d-senha").showModal();$("ds-senha").focus();}
+$("b-minha-senha").addEventListener("click",()=>abrirSenha(null));
+$("ds-gerar").addEventListener("click",()=>{$("ds-senha").value=gerarSenha();});
+$("ds-cancelar").addEventListener("click",()=>$("d-senha").close());
+$("f-senha").addEventListener("submit",async e=>{e.preventDefault();
+  const s=$("ds-senha").value;if(s.length<8)return msg("ds-msg","A senha precisa ter pelo menos 8 caracteres.");
+  const b=$("ds-salvar");b.disabled=true;
+  try{if(senhaAlvo)await fnEquipe({acao:"senha",user_id:senhaAlvo.user_id,senha:s});
+    else{const {error}=await sb.auth.updateUser({password:s});if(error)throw new Error(erroPt(error));}
+    $("d-senha").close();
+    if(senhaAlvo)msg("equipe-msg","Senha de "+(senhaAlvo.nome||senhaAlvo.email)+" alterada para: "+s+" — passe para a pessoa.","ok");else toast("Senha alterada");}
+  catch(err){msg("ds-msg",err.message);}
+  b.disabled=false;});
 window.addEventListener("beforeunload",e=>{if(enviando){e.preventDefault();e.returnValue="";}});
 if(!cfg.url||cfg.url.indexOf("http")!==0){show("login");msg("login-msg","O painel ainda não foi ligado ao banco de dados.");}
 }
