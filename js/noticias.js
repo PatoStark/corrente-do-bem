@@ -58,7 +58,8 @@
       if (r.error || !r.data || !r.data.length) return;
       var g = document.getElementById("noticias-home-grid");
       g.innerHTML = "";
-      r.data.forEach(function (n) { g.appendChild(card(n)); });
+      // com uma notícia só, ela ocupa a largura toda em vez de ficar sozinha num canto
+      r.data.forEach(function (n) { g.appendChild(card(n, r.data.length === 1)); });
       home.hidden = false;
     });
   }
