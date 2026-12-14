@@ -118,10 +118,11 @@ dialog .row .btn{flex:1}
 <div id="v-lista">
 <div class="tabs" role="tablist">
 <button type="button" role="tab" id="tab-acoes" aria-selected="true">Ações</button>
-<button type="button" role="tab" id="tab-nums" aria-selected="false">Números do site</button>
+<button type="button" role="tab" id="tab-noticias" aria-selected="false">Notícias</button>
+<button type="button" role="tab" id="tab-nums" aria-selected="false">Números</button>
 </div>
 <div id="p-acoes">
-<div class="top"><h1>Ações</h1><button type="button" class="btn" id="b-nova">+ Nova ação</button></div>
+<div class="top"><h1 id="t-lista">Ações</h1><button type="button" class="btn" id="b-nova">+ Nova ação</button></div>
 <div id="lista" class="list"></div>
 </div>
 <div id="p-nums" class="hide">
@@ -136,7 +137,7 @@ dialog .row .btn{flex:1}
 <div class="top"><button type="button" class="btn ghost" id="b-voltar">← Voltar</button><h1 id="t-form" style="font-size:22px">Nova ação</h1><span></span></div>
 <div id="form-msg"></div>
 <form id="f-acao" novalidate>
-<div class="field"><label id="lb-tipo">Tipo da ação</label>
+<div class="field" id="f-tipo"><label id="lb-tipo">Tipo da ação</label>
 <div class="chips" role="group" aria-labelledby="lb-tipo" id="tipos">
 <button type="button" class="chip" data-tipo="casa" aria-pressed="false">Casa entregue</button>
 <button type="button" class="chip" data-tipo="cestas" aria-pressed="false">Entrega de cestas</button>
@@ -144,9 +145,10 @@ dialog .row .btn{flex:1}
 <button type="button" class="chip" data-tipo="acao" aria-pressed="false">Ação social</button>
 </div></div>
 <div class="field"><label for="a-titulo">Título</label><input id="a-titulo" type="text" maxlength="120" placeholder="Ex.: Entrega da casa da dona Maria" required></div>
+<div class="field hide" id="f-resumo"><label for="a-resumo">Resumo <span class="hint">(1 ou 2 frases que aparecem na lista de notícias)</span></label><textarea id="a-resumo" maxlength="300" style="min-height:90px" placeholder="Ex.: A 22ª casa da Corrente foi entregue neste sábado no bairro Pedra 90."></textarea></div>
 <div class="field"><label for="a-data">Data</label><input id="a-data" type="date"></div>
-<div class="field"><label for="a-local">Local <span class="hint">(opcional)</span></label><input id="a-local" type="text" maxlength="80" placeholder="Ex.: Bairro Jardim Vitória, Cuiabá"></div>
-<div class="field"><label for="a-desc">Descrição <span class="hint">(opcional)</span></label><textarea id="a-desc" maxlength="1500" placeholder="Conte o que foi feito, quem ajudou e quem foi atendido."></textarea></div>
+<div class="field" id="f-local"><label for="a-local">Local <span class="hint">(opcional)</span></label><input id="a-local" type="text" maxlength="80" placeholder="Ex.: Bairro Jardim Vitória, Cuiabá"></div>
+<div class="field"><label for="a-desc" id="lb-desc">Descrição <span class="hint">(opcional)</span></label><textarea id="a-desc" maxlength="1500" placeholder="Conte o que foi feito, quem ajudou e quem foi atendido."></textarea></div>
 <div class="field"><label id="lb-fotos">Fotos <span class="hint">(a primeira é a capa)</span></label>
 <div class="photos" id="fotos" aria-labelledby="lb-fotos"></div>
 <input type="file" id="a-file" accept="image/*" multiple class="hide">
@@ -172,10 +174,14 @@ dialog .row .btn{flex:1}
 const TIPOS={casa:"Casa entregue",cestas:"Entrega de cestas",proteses:"Próteses e cadeiras",acao:"Ação social"};
 const NUMS=[["casas","Casas","casas entregues a famílias"],["cestas","Cestas","cestas básicas distribuídas"],["proteses","Próteses e cadeiras","próteses, cadeiras de rodas e cadeiras de banho"]];
 const BUCKET="fotos", MAXPX=1600;
+const MODOS={
+  acao:{tabela:"acoes",pasta:"acoes/",nome:"ação",lista:"Ações",nova:"+ Nova ação",tNova:"Nova ação",tEditar:"Editar ação",salvar:"Salvar ação",vazio:["Nenhuma ação cadastrada ainda","Toque em \"+ Nova ação\" para cadastrar a primeira."],titulo:"Ex.: Entrega da casa da dona Maria",max:120},
+  noticia:{tabela:"noticias",pasta:"noticias/",nome:"notícia",lista:"Notícias",nova:"+ Nova notícia",tNova:"Nova notícia",tEditar:"Editar notícia",salvar:"Salvar notícia",vazio:["Nenhuma notícia publicada ainda","Toque em \"+ Nova notícia\" para escrever a primeira."],titulo:"Ex.: Corrente do Bem entrega a 22ª casa em Cuiabá",max:160}};
+let modo="acao";
 const $=id=>document.getElementById(id);
 const cfg=window.CDB_CONFIG||{};
 const sb=window.supabase.createClient(cfg.url,cfg.anonKey);
-let acoes=[], atual=null, removidas=[], enviando=0, recuperando=false;
+let itens=[], atual=null, removidas=[], enviando=0, recuperando=false;
 
 function show(id){["carregando","login","app"].forEach(x=>$(x).classList.toggle("hide",x!==id));}
 function msg(box,texto,tipo){const b=$(box);b.innerHTML="";if(!texto)return;const d=document.createElement("div");d.className="msg "+(tipo||"err");d.textContent=texto;b.appendChild(d);}
@@ -220,28 +226,31 @@ sb.auth.onAuthStateChange((ev,session)=>{
 
 /* ---------- lista ---------- */
 let aberto=false;
-async function abrirApp(){if(aberto)return;aberto=true;show("app");verLista();await carregar();}
+async function abrirApp(){if(aberto)return;aberto=true;show("app");verLista();aba("acoes");}
 async function carregar(){
-  $("lista").innerHTML='<p class="empty">Carregando ações…</p>';
-  const {data,error}=await sb.from("acoes").select("*").order("data",{ascending:false,nullsFirst:false}).order("criado_em",{ascending:false});
+  const M=MODOS[modo];$("lista").innerHTML='<p class="empty">Carregando…</p>';
+  const {data,error}=await sb.from(M.tabela).select("*").order("data",{ascending:false,nullsFirst:false}).order("criado_em",{ascending:false});
   if(error){$("lista").innerHTML="";const p=document.createElement("p");p.className="msg err";p.textContent=erroPt(error);$("lista").appendChild(p);return;}
-  acoes=data;desenhaLista();}
+  itens=data;desenhaLista();}
 function desenhaLista(){
   const L=$("lista");L.innerHTML="";
-  if(!acoes.length){L.innerHTML='<div class="empty"><p style="font-size:18px;font-weight:700;color:#121A52;margin:0 0 6px">Nenhuma ação cadastrada ainda</p><p style="margin:0">Toque em "+ Nova ação" para cadastrar a primeira.</p></div>';return;}
-  acoes.forEach(a=>{
+  const M=MODOS[modo];
+  if(!itens.length){L.innerHTML='<div class="empty"><p style="font-size:18px;font-weight:700;color:#121A52;margin:0 0 6px"></p><p style="margin:0"></p></div>';const ps=L.querySelectorAll("p");ps[0].textContent=M.vazio[0];ps[1].textContent=M.vazio[1];return;}
+  itens.forEach(a=>{
     const b=document.createElement("button");b.type="button";b.className="item";
     const capa=(a.fotos||[])[0];
     const im=document.createElement(capa?"img":"div");if(capa){im.src=capa;im.alt="";im.loading="lazy";}else im.className="noimg";
     const tx=document.createElement("div");
-    const p1=document.createElement("span");p1.className="pill"+(a.publicado?"":" draft");p1.textContent=a.publicado?(TIPOS[a.tipo]||"Ação"):"Rascunho";
+    const p1=document.createElement("span");p1.className="pill"+(a.publicado?"":" draft");p1.textContent=!a.publicado?"Rascunho":modo==="noticia"?"Publicada":(TIPOS[a.tipo]||"Ação");
     const h=document.createElement("h3");h.textContent=a.titulo;
     const m=document.createElement("div");m.className="meta";m.textContent=dataBR(a.data)+" · "+(a.fotos||[]).length+" foto(s)";
     tx.append(p1,h,m);b.append(im,tx);b.addEventListener("click",()=>editar(a));L.appendChild(b);});}
 function verLista(){$("v-lista").classList.remove("hide");$("v-form").classList.add("hide");window.scrollTo(0,0);}
-$("tab-acoes").addEventListener("click",()=>aba("acoes"));$("tab-nums").addEventListener("click",()=>aba("nums"));
-function aba(x){$("tab-acoes").setAttribute("aria-selected",x==="acoes");$("tab-nums").setAttribute("aria-selected",x==="nums");
-  $("p-acoes").classList.toggle("hide",x!=="acoes");$("p-nums").classList.toggle("hide",x!=="nums");if(x==="nums")carregaNums();}
+["acoes","noticias","nums"].forEach(x=>$("tab-"+x).addEventListener("click",()=>aba(x)));
+function aba(x){["acoes","noticias","nums"].forEach(y=>$("tab-"+y).setAttribute("aria-selected",x===y));
+  $("p-acoes").classList.toggle("hide",x==="nums");$("p-nums").classList.toggle("hide",x!=="nums");
+  if(x==="nums")return carregaNums();
+  modo=x==="noticias"?"noticia":"acao";const M=MODOS[modo];$("t-lista").textContent=M.lista;$("b-nova").textContent=M.nova;carregar();}
 
 /* ---------- números ---------- */
 async function carregaNums(){
@@ -262,13 +271,20 @@ $("f-nums").addEventListener("submit",async e=>{e.preventDefault();
 /* ---------- formulário ---------- */
 $("b-nova").addEventListener("click",()=>editar(null));
 $("b-voltar").addEventListener("click",async()=>{if(atual&&atual._nova)await limparOrfas();verLista();});
-$("tipos").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;atual.tipo=b.dataset.tipo;marcaTipo();});
+$("tipos").addEventListener("click",e=>{if(modo!=="acao")return;const b=e.target.closest(".chip");if(!b)return;atual.tipo=b.dataset.tipo;marcaTipo();});
 function marcaTipo(){document.querySelectorAll("#tipos .chip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.tipo===atual.tipo));}
 function editar(a){
-  atual=a?{...a,fotos:[...(a.fotos||[])]}:{id:crypto.randomUUID(),_nova:true,tipo:"",titulo:"",data:hoje(),local:"",descricao:"",fotos:[],publicado:true};
+  const M=MODOS[modo],N=modo==="noticia";
+  atual=a?{...a,fotos:[...(a.fotos||[])]}:{id:crypto.randomUUID(),_nova:true,tipo:"",titulo:"",data:hoje(),local:"",descricao:"",resumo:"",corpo:"",fotos:[],publicado:true};
   removidas=[];msg("form-msg","");
-  $("t-form").textContent=a?"Editar ação":"Nova ação";
-  $("a-titulo").value=atual.titulo||"";$("a-data").value=atual.data||"";$("a-local").value=atual.local||"";$("a-desc").value=atual.descricao||"";$("a-pub").checked=atual.publicado!==false;
+  $("t-form").textContent=a?M.tEditar:M.tNova;
+  $("f-tipo").classList.toggle("hide",N);$("f-local").classList.toggle("hide",N);$("f-resumo").classList.toggle("hide",!N);
+  $("lb-desc").innerHTML=N?'Texto da notícia <span class="hint">(deixe uma linha em branco entre os parágrafos)</span>':'Descrição <span class="hint">(opcional)</span>';
+  $("a-desc").maxLength=N?20000:1500;$("a-desc").style.minHeight=N?"320px":"";
+  $("a-desc").placeholder=N?"Escreva a notícia completa. Links começando com https:// viram clicáveis no site.":"Conte o que foi feito, quem ajudou e quem foi atendido.";
+  $("a-titulo").maxLength=M.max;$("a-titulo").placeholder=M.titulo;$("b-salvar").textContent=M.salvar;$("b-excluir").textContent="Excluir "+M.nome;
+  $("d-tit").textContent="Excluir esta "+M.nome+"?";$("d-txt").textContent="A "+M.nome+" e todas as fotos dela serão apagadas do site. Isso não pode ser desfeito.";
+  $("a-titulo").value=atual.titulo||"";$("a-data").value=atual.data||"";$("a-local").value=atual.local||"";$("a-resumo").value=atual.resumo||"";$("a-desc").value=(N?atual.corpo:atual.descricao)||"";$("a-pub").checked=atual.publicado!==false;
   $("b-excluir").classList.toggle("hide",!a);marcaTipo();desenhaFotos();
   $("v-lista").classList.add("hide");$("v-form").classList.remove("hide");window.scrollTo(0,0);}
 function desenhaFotos(){
@@ -296,7 +312,7 @@ $("a-file").addEventListener("change",async e=>{
     const t=document.createElement("div");t.className="tile";const ld=document.createElement("div");ld.className="load";ld.textContent="Enviando…";t.appendChild(ld);G.insertBefore(t,add);
     enviando++;$("b-salvar").disabled=true;
     try{const blob=await reduz(f);
-      const path="acoes/"+atual.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,7)+".jpg";
+      const path=MODOS[modo].pasta+atual.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,7)+".jpg";
       const {error}=await sb.storage.from(BUCKET).upload(path,blob,{contentType:"image/jpeg",cacheControl:"31536000"});
       if(error)throw error;
       atual.fotos.push(sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);}
@@ -307,25 +323,29 @@ $("a-file").addEventListener("change",async e=>{
 $("f-acao").addEventListener("submit",async e=>{e.preventDefault();
   if(enviando)return;
   const titulo=$("a-titulo").value.trim();
-  if(!atual.tipo)return msg("form-msg","Escolha o tipo da ação.");
-  if(!titulo){msg("form-msg","Escreva um título para a ação.");$("a-titulo").focus();return;}
-  const row={id:atual.id,tipo:atual.tipo,titulo,data:$("a-data").value||null,local:$("a-local").value.trim()||null,descricao:$("a-desc").value.trim()||null,fotos:atual.fotos,publicado:$("a-pub").checked};
+  const M=MODOS[modo],N=modo==="noticia";
+  if(!N&&!atual.tipo)return msg("form-msg","Escolha o tipo da ação.");
+  if(!titulo){msg("form-msg","Escreva um título para a "+M.nome+".");$("a-titulo").focus();return;}
+  const texto=$("a-desc").value.trim();
+  if(N&&!texto){msg("form-msg","Escreva o texto da notícia.");$("a-desc").focus();return;}
+  const base={id:atual.id,titulo,data:$("a-data").value||null,fotos:atual.fotos,publicado:$("a-pub").checked};
+  const row=N?{...base,resumo:$("a-resumo").value.trim()||null,corpo:texto}:{...base,tipo:atual.tipo,local:$("a-local").value.trim()||null,descricao:texto||null};
   const b=$("b-salvar");b.disabled=true;b.textContent="Salvando…";
-  const {error}=await sb.from("acoes").upsert(row);
-  b.disabled=false;b.textContent="Salvar ação";
+  const {error}=await sb.from(M.tabela).upsert(row);
+  b.disabled=false;b.textContent=M.salvar;
   if(error)return msg("form-msg",erroPt(error));
   const paths=removidas.map(caminho).filter(Boolean);if(paths.length)await sb.storage.from(BUCKET).remove(paths);
-  toast(row.publicado?"Ação salva e publicada no site":"Rascunho salvo");atual=null;await carregar();verLista();});
+  toast(row.publicado?(N?"Notícia publicada no site":"Ação salva e publicada no site"):"Rascunho salvo");atual=null;await carregar();verLista();});
 
 async function limparOrfas(){const paths=atual.fotos.map(caminho).filter(Boolean);if(paths.length)await sb.storage.from(BUCKET).remove(paths);}
 $("b-excluir").addEventListener("click",()=>$("d-confirma").showModal());
 $("d-nao").addEventListener("click",()=>$("d-confirma").close());
 $("d-sim").addEventListener("click",async()=>{
   $("d-confirma").close();
-  const {error}=await sb.from("acoes").delete().eq("id",atual.id);
+  const {error}=await sb.from(MODOS[modo].tabela).delete().eq("id",atual.id);
   if(error)return msg("form-msg",erroPt(error));
   const paths=[...atual.fotos,...removidas].map(caminho).filter(Boolean);if(paths.length)await sb.storage.from(BUCKET).remove(paths);
-  toast("Ação excluída");atual=null;await carregar();verLista();});
+  toast(modo==="noticia"?"Notícia excluída":"Ação excluída");atual=null;await carregar();verLista();});
 
 window.addEventListener("beforeunload",e=>{if(enviando){e.preventDefault();e.returnValue="";}});
 if(!cfg.url||cfg.url.indexOf("http")!==0){show("login");msg("login-msg","O painel ainda não foi ligado ao banco de dados.");}
