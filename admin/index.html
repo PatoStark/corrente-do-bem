@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Painel · Corrente do Bem</title>
+<link rel="icon" href="../img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&display=swap">
+<style>
+:root{--navy:#121A52;--blue:#1E2A78;--sky:#7DD3F7;--soft:#EAF7FD;--ink:#121A52;--mut:#4A5070;--line:#DCE2F0;--bg:#F5F8FC;--red:#B42318}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,textarea,select{font:inherit;color:inherit}
+h1,h2,h3{margin:0;line-height:1.15}
+.hide{display:none!important}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+.bar{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
+.bar img{height:40px;display:block}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:999px;border:0;background:var(--blue);color:#fff;font-weight:700;cursor:pointer;text-decoration:none}
+.btn.sec{background:#fff;color:var(--blue);border:2px solid var(--line)}
+.btn.ghost{background:transparent;color:var(--blue);padding:0 12px}
+.btn.danger{background:#fff;color:var(--red);border:2px solid #F3C7C3}
+.btn.big{width:100%;min-height:56px;font-size:17px}
+.btn:disabled{opacity:.55;cursor:default}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible,.chip:focus-visible,.tile button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+label{display:block;font-weight:700;margin-bottom:6px}
+.hint{font-weight:500;color:var(--mut);font-size:14px}
+input[type=text],input[type=email],input[type=password],input[type=date],textarea{width:100%;font-size:16px;border:2px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff}
+textarea{min-height:130px;resize:vertical}
+.field{margin-bottom:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px}
+.msg{border-radius:12px;padding:12px 14px;font-weight:600;margin-bottom:16px}
+.msg.err{background:#FEF0EE;color:var(--red)}
+.msg.ok{background:#E8F7EE;color:#146C3A}
+/* login */
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:var(--sky)}
+#login .card{width:100%;max-width:420px;padding:28px}
+#login img{height:64px;display:block;margin:0 auto 20px}
+#login h1{font-size:24px;text-align:center;margin-bottom:22px}
+/* list */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:24px 0 16px;flex-wrap:wrap}
+.top h1{font-size:28px}
+.tabs{display:flex;gap:8px;margin-top:16px}
+.tabs button{flex:1;min-height:44px;border-radius:999px;border:2px solid var(--line);background:#fff;font-weight:700;color:var(--blue);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.list{display:flex;flex-direction:column;gap:12px;padding-bottom:40px}
+.item{display:flex;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:18px;padding:10px;text-align:left;width:100%;cursor:pointer}
+.item img,.item .noimg{width:84px;height:84px;border-radius:12px;object-fit:cover;flex:none;background:var(--soft)}
+.item h3{font-size:17px;margin:4px 0}
+.item .meta{font-size:14px;color:var(--mut)}
+.pill{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--soft);color:var(--blue)}
+.pill.draft{background:#FFF4DB;color:#8A5A00}
+.empty{text-align:center;color:var(--mut);padding:40px 16px}
+/* form */
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.chip{min-height:52px;border-radius:14px;border:2px solid var(--line);background:#fff;font-weight:700;color:var(--blue);cursor:pointer;padding:6px 10px}
+.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tile{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--soft)}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile .cover{position:absolute;left:6px;top:6px;background:var(--navy);color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:3px 8px}
+.tile .acts{position:absolute;right:6px;bottom:6px;display:flex;gap:6px}
+.tile .acts button{width:38px;height:38px;border-radius:999px;border:0;background:rgba(18,26,82,.85);color:#fff;font-size:16px;cursor:pointer}
+.tile .load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.75);font-size:13px;font-weight:700;text-align:center;padding:6px}
+.add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;aspect-ratio:1;border-radius:14px;border:2px dashed #9FB3DE;color:var(--blue);font-weight:700;cursor:pointer;background:#fff;text-align:center;font-size:14px;padding:6px}
+.add span{font-size:30px;line-height:1}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px 14px}
+.switch input{width:24px;height:24px}
+.savebar{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:20px 0 16px;display:flex;gap:10px}
+.savebar .btn{flex:1}
+dialog{border:0;border-radius:20px;padding:24px;max-width:380px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgba(18,26,82,.5)}
+dialog h2{font-size:20px;margin-bottom:8px}
+dialog .row{display:flex;gap:10px;margin-top:20px}
+dialog .row .btn{flex:1}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:999px;padding:12px 20px;font-weight:700;z-index:20;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="carregando" class="empty">Carregando…</div>
+
+<section id="login" class="hide" aria-labelledby="t-login">
+<div class="card">
+<img src="../img/logo-horizontal.png" alt="Corrente do Bem">
+<div id="v-entrar">
+<h1 id="t-login">Painel do site</h1>
+<div id="login-msg"></div>
+<form id="f-login" novalidate>
+<div class="field"><label for="l-email">E-mail</label><input id="l-email" type="email" autocomplete="username" required></div>
+<div class="field"><label for="l-senha">Senha</label><input id="l-senha" type="password" autocomplete="current-password" required></div>
+<button class="btn big" type="submit">Entrar</button>
+</form>
+<p style="text-align:center;margin:18px 0 0"><button type="button" class="btn ghost" id="b-esqueci">Esqueci minha senha</button></p>
+</div>
+<div id="v-nova" class="hide">
+<h1>Crie uma nova senha</h1>
+<div id="nova-msg"></div>
+<form id="f-nova" novalidate>
+<div class="field"><label for="n-senha">Nova senha <span class="hint">(mínimo 8 caracteres)</span></label><input id="n-senha" type="password" autocomplete="new-password" minlength="8" required></div>
+<button class="btn big" type="submit">Salvar senha e entrar</button>
+</form>
+</div>
+</div>
+</section>
+
+<div id="app" class="hide">
+<header class="bar"><div class="wrap">
+<a href="../" aria-label="Ver o site"><img src="../img/logo-horizontal.png" alt="Corrente do Bem"></a>
+<button type="button" class="btn ghost" id="b-sair">Sair</button>
+</div></header>
+
+<main class="wrap">
+<div id="v-lista">
+<div class="tabs" role="tablist">
+<button type="button" role="tab" id="tab-acoes" aria-selected="true">Ações</button>
+<button type="button" role="tab" id="tab-nums" aria-selected="false">Números do site</button>
+</div>
+<div id="p-acoes">
+<div class="top"><h1>Ações</h1><button type="button" class="btn" id="b-nova">+ Nova ação</button></div>
+<div id="lista" class="list"></div>
+</div>
+<div id="p-nums" class="hide">
+<div class="top"><h1>Números do site</h1></div>
+<p class="hint" style="margin-top:-6px">São os números grandes da página inicial. Escreva do jeito que deve aparecer, por exemplo "+40 mil".</p>
+<div id="nums-msg"></div>
+<form id="f-nums" class="card" novalidate></form>
+</div>
+</div>
+
+<div id="v-form" class="hide">
+<div class="top"><button type="button" class="btn ghost" id="b-voltar">← Voltar</button><h1 id="t-form" style="font-size:22px">Nova ação</h1><span></span></div>
+<div id="form-msg"></div>
+<form id="f-acao" novalidate>
+<div class="field"><label id="lb-tipo">Tipo da ação</label>
+<div class="chips" role="group" aria-labelledby="lb-tipo" id="tipos">
+<button type="button" class="chip" data-tipo="casa" aria-pressed="false">Casa entregue</button>
+<button type="button" class="chip" data-tipo="cestas" aria-pressed="false">Entrega de cestas</button>
+<button type="button" class="chip" data-tipo="proteses" aria-pressed="false">Próteses e cadeiras</button>
+<button type="button" class="chip" data-tipo="acao" aria-pressed="false">Ação social</button>
+</div></div>
+<div class="field"><label for="a-titulo">Título</label><input id="a-titulo" type="text" maxlength="120" placeholder="Ex.: Entrega da casa da dona Maria" required></div>
+<div class="field"><label for="a-data">Data</label><input id="a-data" type="date"></div>
+<div class="field"><label for="a-local">Local <span class="hint">(opcional)</span></label><input id="a-local" type="text" maxlength="80" placeholder="Ex.: Bairro Jardim Vitória, Cuiabá"></div>
+<div class="field"><label for="a-desc">Descrição <span class="hint">(opcional)</span></label><textarea id="a-desc" maxlength="1500" placeholder="Conte o que foi feito, quem ajudou e quem foi atendido."></textarea></div>
+<div class="field"><label id="lb-fotos">Fotos <span class="hint">(a primeira é a capa)</span></label>
+<div class="photos" id="fotos" aria-labelledby="lb-fotos"></div>
+<input type="file" id="a-file" accept="image/*" multiple class="hide">
+</div>
+<div class="field"><label class="switch" for="a-pub"><span>Mostrar no site<br><span class="hint">Desmarque para salvar como rascunho</span></span><input id="a-pub" type="checkbox" checked></label></div>
+<div class="savebar"><button type="submit" class="btn big" id="b-salvar">Salvar ação</button></div>
+<p style="text-align:center;margin:0 0 40px"><button type="button" class="btn danger hide" id="b-excluir">Excluir ação</button></p>
+</form>
+</div>
+</main>
+</div>
+
+<dialog id="d-confirma" aria-labelledby="d-tit">
+<h2 id="d-tit">Excluir esta ação?</h2>
+<p id="d-txt" style="margin:0;color:var(--mut)">A ação e todas as fotos dela serão apagadas do site. Isso não pode ser desfeito.</p>
+<div class="row"><button type="button" class="btn sec" id="d-nao">Cancelar</button><button type="button" class="btn" style="background:var(--red)" id="d-sim">Excluir</button></div>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+<script src="../js/config.js"></script>
+<script>
+{
+const TIPOS={casa:"Casa entregue",cestas:"Entrega de cestas",proteses:"Próteses e cadeiras",acao:"Ação social"};
+const NUMS=[["casas","Casas","casas entregues a famílias"],["cestas","Cestas","cestas básicas distribuídas"],["proteses","Próteses e cadeiras","próteses, cadeiras de rodas e cadeiras de banho"]];
+const BUCKET="fotos", MAXPX=1600;
+const $=id=>document.getElementById(id);
+const cfg=window.CDB_CONFIG||{};
+const sb=window.supabase.createClient(cfg.url,cfg.anonKey);
+let acoes=[], atual=null, removidas=[], enviando=0, recuperando=false;
+
+function show(id){["carregando","login","app"].forEach(x=>$(x).classList.toggle("hide",x!==id));}
+function msg(box,texto,tipo){const b=$(box);b.innerHTML="";if(!texto)return;const d=document.createElement("div");d.className="msg "+(tipo||"err");d.textContent=texto;b.appendChild(d);}
+function toast(t){const d=document.createElement("div");d.className="toast";d.setAttribute("role","status");d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600);}
+function erroPt(e){const m=(e&&e.message)||String(e);
+  if(/Invalid login/i.test(m))return"E-mail ou senha incorretos.";
+  if(/Email not confirmed/i.test(m))return"Este e-mail ainda não foi confirmado. Abra o convite que chegou no seu e-mail.";
+  if(/rate limit|too many/i.test(m))return"Muitas tentativas seguidas. Espere um minuto e tente de novo.";
+  if(/network|fetch/i.test(m))return"Sem conexão com a internet. Verifique e tente de novo.";
+  if(/Password should|weak/i.test(m))return"Senha fraca. Use pelo menos 8 caracteres, misturando letras e números.";
+  return"Algo deu errado: "+m;}
+function hoje(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function dataBR(d){if(!d)return"Sem data";const p=d.split("-");return p[2]+"/"+p[1]+"/"+p[0];}
+function caminho(url){const i=url.indexOf("/object/public/"+BUCKET+"/");return i<0?null:decodeURIComponent(url.slice(i+("/object/public/"+BUCKET+"/").length));}
+
+/* ---------- login ---------- */
+$("f-login").addEventListener("submit",async e=>{e.preventDefault();
+  const email=$("l-email").value.trim(),senha=$("l-senha").value;
+  if(!email||!senha)return msg("login-msg","Preencha e-mail e senha.");
+  const b=e.submitter||e.target.querySelector("button");b.disabled=true;b.textContent="Entrando…";
+  const {error}=await sb.auth.signInWithPassword({email,password:senha});
+  b.disabled=false;b.textContent="Entrar";
+  if(error)msg("login-msg",erroPt(error));});
+$("b-esqueci").addEventListener("click",async()=>{
+  const email=$("l-email").value.trim();
+  if(!email)return msg("login-msg","Digite seu e-mail no campo acima e toque de novo em \"Esqueci minha senha\".");
+  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  if(error)return msg("login-msg",erroPt(error));
+  msg("login-msg","Se esse e-mail tiver acesso, chegou um link para criar uma nova senha. Confira também o spam.","ok");});
+$("f-nova").addEventListener("submit",async e=>{e.preventDefault();
+  const s=$("n-senha").value;if(s.length<8)return msg("nova-msg","A senha precisa ter pelo menos 8 caracteres.");
+  const {error}=await sb.auth.updateUser({password:s});
+  if(error)return msg("nova-msg",erroPt(error));
+  recuperando=false;history.replaceState(null,"",location.pathname);toast("Senha salva");abrirApp();});
+$("b-sair").addEventListener("click",()=>sb.auth.signOut());
+
+sb.auth.onAuthStateChange((ev,session)=>{
+  if(ev==="PASSWORD_RECOVERY"){recuperando=true;show("login");$("v-entrar").classList.add("hide");$("v-nova").classList.remove("hide");return;}
+  if(recuperando)return;
+  if(session)abrirApp();else{show("login");$("v-entrar").classList.remove("hide");$("v-nova").classList.add("hide");}
+});
+
+/* ---------- lista ---------- */
+let aberto=false;
+async function abrirApp(){if(aberto)return;aberto=true;show("app");verLista();await carregar();}
+async function carregar(){
+  $("lista").innerHTML='<p class="empty">Carregando ações…</p>';
+  const {data,error}=await sb.from("acoes").select("*").order("data",{ascending:false,nullsFirst:false}).order("criado_em",{ascending:false});
+  if(error){$("lista").innerHTML="";const p=document.createElement("p");p.className="msg err";p.textContent=erroPt(error);$("lista").appendChild(p);return;}
+  acoes=data;desenhaLista();}
+function desenhaLista(){
+  const L=$("lista");L.innerHTML="";
+  if(!acoes.length){L.innerHTML='<div class="empty"><p style="font-size:18px;font-weight:700;color:#121A52;margin:0 0 6px">Nenhuma ação cadastrada ainda</p><p style="margin:0">Toque em "+ Nova ação" para cadastrar a primeira.</p></div>';return;}
+  acoes.forEach(a=>{
+    const b=document.createElement("button");b.type="button";b.className="item";
+    const capa=(a.fotos||[])[0];
+    const im=document.createElement(capa?"img":"div");if(capa){im.src=capa;im.alt="";im.loading="lazy";}else im.className="noimg";
+    const tx=document.createElement("div");
+    const p1=document.createElement("span");p1.className="pill"+(a.publicado?"":" draft");p1.textContent=a.publicado?(TIPOS[a.tipo]||"Ação"):"Rascunho";
+    const h=document.createElement("h3");h.textContent=a.titulo;
+    const m=document.createElement("div");m.className="meta";m.textContent=dataBR(a.data)+" · "+(a.fotos||[]).length+" foto(s)";
+    tx.append(p1,h,m);b.append(im,tx);b.addEventListener("click",()=>editar(a));L.appendChild(b);});}
+function verLista(){$("v-lista").classList.remove("hide");$("v-form").classList.add("hide");window.scrollTo(0,0);}
+$("tab-acoes").addEventListener("click",()=>aba("acoes"));$("tab-nums").addEventListener("click",()=>aba("nums"));
+function aba(x){$("tab-acoes").setAttribute("aria-selected",x==="acoes");$("tab-nums").setAttribute("aria-selected",x==="nums");
+  $("p-acoes").classList.toggle("hide",x!=="acoes");$("p-nums").classList.toggle("hide",x!=="nums");if(x==="nums")carregaNums();}
+
+/* ---------- números ---------- */
+async function carregaNums(){
+  const f=$("f-nums");f.innerHTML='<p class="hint">Carregando…</p>';
+  const {data,error}=await sb.from("numeros").select("*");
+  if(error){f.innerHTML="";return msg("nums-msg",erroPt(error));}
+  const v={};(data||[]).forEach(n=>v[n.chave]=n);f.innerHTML="";
+  NUMS.forEach(([k,nome,rot])=>{const w=document.createElement("div");w.className="field";
+    w.innerHTML='<label for="nv-'+k+'"></label><div style="display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px"><input id="nv-'+k+'" type="text" maxlength="12" aria-label="Número"><input id="nr-'+k+'" type="text" maxlength="80" aria-label="Texto abaixo do número"></div>';
+    w.querySelector("label").textContent=nome;
+    w.querySelector("#nv-"+k).value=(v[k]&&v[k].valor)||"";w.querySelector("#nr-"+k).value=(v[k]&&v[k].rotulo)||rot;f.appendChild(w);});
+  const b=document.createElement("button");b.type="submit";b.className="btn big";b.textContent="Salvar números";f.appendChild(b);}
+$("f-nums").addEventListener("submit",async e=>{e.preventDefault();
+  const rows=NUMS.map(([k])=>({chave:k,valor:$("nv-"+k).value.trim(),rotulo:$("nr-"+k).value.trim()}));
+  const {error}=await sb.from("numeros").upsert(rows);
+  if(error)return msg("nums-msg",erroPt(error));msg("nums-msg","");toast("Números salvos");});
+
+/* ---------- formulário ---------- */
+$("b-nova").addEventListener("click",()=>editar(null));
+$("b-voltar").addEventListener("click",async()=>{if(atual&&atual._nova)await limparOrfas();verLista();});
+$("tipos").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;atual.tipo=b.dataset.tipo;marcaTipo();});
+function marcaTipo(){document.querySelectorAll("#tipos .chip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.tipo===atual.tipo));}
+function editar(a){
+  atual=a?{...a,fotos:[...(a.fotos||[])]}:{id:crypto.randomUUID(),_nova:true,tipo:"",titulo:"",data:hoje(),local:"",descricao:"",fotos:[],publicado:true};
+  removidas=[];msg("form-msg","");
+  $("t-form").textContent=a?"Editar ação":"Nova ação";
+  $("a-titulo").value=atual.titulo||"";$("a-data").value=atual.data||"";$("a-local").value=atual.local||"";$("a-desc").value=atual.descricao||"";$("a-pub").checked=atual.publicado!==false;
+  $("b-excluir").classList.toggle("hide",!a);marcaTipo();desenhaFotos();
+  $("v-lista").classList.add("hide");$("v-form").classList.remove("hide");window.scrollTo(0,0);}
+function desenhaFotos(){
+  const G=$("fotos");G.innerHTML="";
+  atual.fotos.forEach((url,i)=>{const t=document.createElement("div");t.className="tile";
+    const im=document.createElement("img");im.src=url;im.alt="Foto "+(i+1);t.appendChild(im);
+    if(i===0){const c=document.createElement("span");c.className="cover";c.textContent="Capa";t.appendChild(c);}
+    const ac=document.createElement("div");ac.className="acts";
+    if(i>0){const s=document.createElement("button");s.type="button";s.textContent="★";s.setAttribute("aria-label","Usar a foto "+(i+1)+" como capa");s.onclick=()=>{atual.fotos.unshift(atual.fotos.splice(i,1)[0]);desenhaFotos();};ac.appendChild(s);}
+    const r=document.createElement("button");r.type="button";r.textContent="✕";r.setAttribute("aria-label","Remover a foto "+(i+1));r.onclick=()=>{removidas.push(url);atual.fotos.splice(i,1);desenhaFotos();};ac.appendChild(r);
+    t.appendChild(ac);G.appendChild(t);});
+  const add=document.createElement("button");add.type="button";add.className="add";add.innerHTML="<span>+</span>Adicionar fotos";add.onclick=()=>$("a-file").click();G.appendChild(add);}
+
+async function reduz(file){
+  let bmp;try{bmp=await createImageBitmap(file,{imageOrientation:"from-image"});}
+  catch(_){throw new Error("Não consegui abrir \""+file.name+"\". Envie fotos em JPG ou PNG.");}
+  const k=Math.min(1,MAXPX/Math.max(bmp.width,bmp.height));
+  const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+  c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);bmp.close&&bmp.close();
+  return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error("Falha ao preparar a foto.")),"image/jpeg",0.82));}
+$("a-file").addEventListener("change",async e=>{
+  const files=[...e.target.files];e.target.value="";if(!files.length)return;
+  const G=$("fotos"),add=G.querySelector(".add");msg("form-msg","");
+  for(const f of files){
+    const t=document.createElement("div");t.className="tile";const ld=document.createElement("div");ld.className="load";ld.textContent="Enviando…";t.appendChild(ld);G.insertBefore(t,add);
+    enviando++;$("b-salvar").disabled=true;
+    try{const blob=await reduz(f);
+      const path="acoes/"+atual.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,7)+".jpg";
+      const {error}=await sb.storage.from(BUCKET).upload(path,blob,{contentType:"image/jpeg",cacheControl:"31536000"});
+      if(error)throw error;
+      atual.fotos.push(sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);}
+    catch(err){msg("form-msg",err.message&&/Não consegui|Falha/.test(err.message)?err.message:erroPt(err));}
+    enviando--;}
+  $("b-salvar").disabled=enviando>0;desenhaFotos();});
+
+$("f-acao").addEventListener("submit",async e=>{e.preventDefault();
+  if(enviando)return;
+  const titulo=$("a-titulo").value.trim();
+  if(!atual.tipo)return msg("form-msg","Escolha o tipo da ação.");
+  if(!titulo){msg("form-msg","Escreva um título para a ação.");$("a-titulo").focus();return;}
+  const row={id:atual.id,tipo:atual.tipo,titulo,data:$("a-data").value||null,local:$("a-local").value.trim()||null,descricao:$("a-desc").value.trim()||null,fotos:atual.fotos,publicado:$("a-pub").checked};
+  const b=$("b-salvar");b.disabled=true;b.textContent="Salvando…";
+  const {error}=await sb.from("acoes").upsert(row);
+  b.disabled=false;b.textContent="Salvar ação";
+  if(error)return msg("form-msg",erroPt(error));
+  const paths=removidas.map(caminho).filter(Boolean);if(paths.length)await sb.storage.from(BUCKET).remove(paths);
+  toast(row.publicado?"Ação salva e publicada no site":"Rascunho salvo");atual=null;await carregar();verLista();});
+
+async function limparOrfas(){const paths=atual.fotos.map(caminho).filter(Boolean);if(paths.length)await sb.storage.from(BUCKET).remove(paths);}
+$("b-excluir").addEventListener("click",()=>$("d-confirma").showModal());
+$("d-nao").addEventListener("click",()=>$("d-confirma").close());
+$("d-sim").addEventListener("click",async()=>{
+  $("d-confirma").close();
+  const {error}=await sb.from("acoes").delete().eq("id",atual.id);
+  if(error)return msg("form-msg",erroPt(error));
+  const paths=[...atual.fotos,...removidas].map(caminho).filter(Boolean);if(paths.length)await sb.storage.from(BUCKET).remove(paths);
+  toast("Ação excluída");atual=null;await carregar();verLista();});
+
+window.addEventListener("beforeunload",e=>{if(enviando){e.preventDefault();e.returnValue="";}});
+if(!cfg.url||cfg.url.indexOf("http")!==0){show("login");msg("login-msg","O painel ainda não foi ligado ao banco de dados.");}
+}
+</script>
+</body>
+</html>
